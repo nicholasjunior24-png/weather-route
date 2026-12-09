@@ -45,13 +45,12 @@ def fetch_weather_for_checkpoints(checkpoints):
     ]
 
     params = {
-        "latitude": latitudes,
-        "longitude": longitudes,
+        "latitude": ",".join(str(value) for value in latitudes),
+        "longitude": ",".join(str(value) for value in longitudes),
         "hourly": "wind_speed_10m,rain,snowfall",
         "timezone": "UTC",
         "forecast_days": 3,
     }
-
     response = requests.get(
         OPEN_METEO_URL,
         params=params,
