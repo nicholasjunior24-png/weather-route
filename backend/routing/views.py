@@ -12,7 +12,16 @@ from rest_framework import status
 from routing.services.geocoding import geocode_location
 from routing.services.trip_orchestrator import process_trip
 
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
 
+
+@api_view(["GET"])
+def health_check(request):
+    return Response({
+        "status": "success",
+        "message": "Weather Routing API is running."
+    })
 
 class TripProcessView(APIView):
     """

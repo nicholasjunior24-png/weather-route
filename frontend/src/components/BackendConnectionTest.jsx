@@ -1,18 +1,19 @@
+
 import { useEffect, useState } from "react";
 import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 
 import api from "../api/client";
 
 function BackendConnectionTest() {
-  const [trip, setTrip] = useState(null);
+  const [health, setHealth] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    async function fetchTrip() {
+    async function checkBackend() {
       try {
-        const response = await api.get("trips/3/");
-        setTrip(response.data);
+        const response = await api.get("health/");
+        setHealth(response.data);
       } catch (err) {
         console.error("Backend connection error:", err);
 
@@ -26,7 +27,7 @@ function BackendConnectionTest() {
       }
     }
 
-    fetchTrip();
+    checkBackend();
   }, []);
 
   if (loading) {
@@ -65,31 +66,13 @@ function BackendConnectionTest() {
         </h3>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
-        <div>
-          <p className="text-slate-500">Origin</p>
-          <p className="font-semibold">{trip.origin}</p>
-        </div>
+      <p className="mt-3 text-sm text-slate-600">
+        {health.message}
+      </p>
 
-        <div>
-          <p className="text-slate-500">Destination</p>
-          <p className="font-semibold">{trip.destination}</p>
-        </div>
-
-        <div>
-          <p className="text-slate-500">Load weight</p>
-          <p className="font-semibold">
-            {trip.load_weight} lb
-          </p>
-        </div>
-
-        <div>
-          <p className="text-slate-500">Available routes</p>
-          <p className="font-semibold">
-            {trip.routes?.length ?? 0}
-          </p>
-        </div>
-      </div>
+      <p className="mt-2 text-xs font-semibold uppercase text-emerald-700">
+        Status: {health.status}
+      </p>
     </div>
   );
 }
