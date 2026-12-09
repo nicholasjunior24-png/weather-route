@@ -37,18 +37,17 @@ def process_trip(
 ):
     """
     Run or resume the complete weather-aware routing workflow.
-    Includes timing diagnostics for performance analysis.
+    Retrieves weather for all routes in one batch.
     """
 
     if not trip.pk:
         raise ValueError("The trip must be saved before processing.")
 
-    # Start total processing timer.
     start_time = perf_counter()
 
     print("\n========== TRIP PROCESSING STARTED ==========")
 
-    # 1. Reuse existing routes, or generate them if none exist.
+    # 1. Generate or reuse existing routes.
     route_start = perf_counter()
 
     routes = list(trip.routes.all().order_by("id"))
@@ -71,16 +70,15 @@ def process_trip(
         f"Route generation completed in "
         f"{route_generation_time:.2f} seconds"
     )
-
     print(f"Routes available: {len(routes)}")
 
-    # 2. Generate missing checkpoints and retrieve missing weather.
+    # 2. Generate checkpoints and collect pending weather requests.
     weather_start = perf_counter()
 
     checkpoint_generation_time = 0
-    risk_evaluation_time = 0
-    weather_request_count = 0
     total_checkpoints = 0
+    pending_checkpoints = []
+    route_checkpoint_sets = []
 
     for route in routes:
 
@@ -107,33 +105,34 @@ def process_trip(
 
         total_checkpoints += len(checkpoints)
 
-        # Retrieve weather only when data is still pending.
-        # Retrieve weather for all pending checkpoints in one request.
-        pending_checkpoints = [
+        route_checkpoint_sets.append((route, checkpoints))
+
+        pending_checkpoints.extend([
             checkpoint
             for checkpoint in checkpoints
             if checkpoint.risk_reason.startswith(
                 "Weather data pending"
             )
-        ]
+        ])
 
-        if pending_checkpoints:
-            try:
-                fetch_weather_with_retries(pending_checkpoints)
-                weather_request_count += 1
+    # 3. Retrieve all pending weather in ONE batch.
+    weather_request_count = 0
 
-            except Exception as error:
-                raise RuntimeError(
-                    f"Weather retrieval failed for route {route.id}: {error}"
-                ) from error
+    if pending_checkpoints:
+        print(
+            f"Retrieving weather for "
+            f"{len(pending_checkpoints)} checkpoints..."
+        )
 
+        try:
+            fetch_weather_with_retries(pending_checkpoints)
+            weather_request_count = 1
 
-       # 3. Evaluate risk after weather is available.
-        risk_start = perf_counter()
-
-        evaluate_route_checkpoints(route)
-
-        risk_evaluation_time += perf_counter() - risk_start
+        except Exception as error:
+            raise RuntimeError(
+                f"Weather retrieval failed for "
+                f"{len(pending_checkpoints)} checkpoints: {error}"
+            ) from error
 
     weather_processing_time = perf_counter() - weather_start
 
@@ -141,21 +140,27 @@ def process_trip(
         f"Checkpoint generation completed in "
         f"{checkpoint_generation_time:.2f} seconds"
     )
-
     print(
         f"Weather processing completed in "
         f"{weather_processing_time:.2f} seconds"
     )
-
     print(f"Weather requests made: {weather_request_count}")
     print(f"Total checkpoints: {total_checkpoints}")
+
+    # 4. Evaluate risk for each route.
+    risk_start = perf_counter()
+
+    for route, checkpoints in route_checkpoint_sets:
+        evaluate_route_checkpoints(route)
+
+    risk_evaluation_time = perf_counter() - risk_start
 
     print(
         f"Risk evaluation completed in "
         f"{risk_evaluation_time:.2f} seconds"
     )
 
-    # 4. Rank all routes.
+    # 5. Rank all routes.
     ranking_start = perf_counter()
 
     ranked_routes = evaluate_trip_routes(trip)
@@ -169,7 +174,6 @@ def process_trip(
 
     trip.refresh_from_db()
 
-    # 5. Print total processing time.
     total_time = perf_counter() - start_time
 
     print("---------------------------------------------")
@@ -177,5 +181,6 @@ def process_trip(
     print("========== TRIP PROCESSING COMPLETED ==========\n")
 
     return trip, ranked_routes
+
 
 
