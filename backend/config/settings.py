@@ -45,10 +45,10 @@ if render_hostname:
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-#SECRET_KEY = 'django-insecure-f9#n&w@ywe(4vm_@0%ujix6o0zy*awwzt&m4(04vpdgjov-%pd'
+SECRET_KEY = 'django-insecure-f9#n&w@ywe(4vm_@0%ujix6o0zy*awwzt&m4(04vpdgjov-%pd'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-#DEBUG = True
+DEBUG = True
 
 #ALLOWED_HOSTS = []
 
