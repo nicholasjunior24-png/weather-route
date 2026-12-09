@@ -1,4 +1,6 @@
+import logging
 
+logger = logging.getLogger(__name__)
 
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -52,12 +54,24 @@ def fetch_weather_for_checkpoints(checkpoints):
         "forecast_days": 3,
     }
     response = requests.get(
-        OPEN_METEO_URL,
-        params=params,
-        timeout=45,
-    )
+    OPEN_METEO_URL,
+    params=params,
+    timeout=45,
+)
 
-    response.raise_for_status()
+    if not response.ok:
+        logger.error(
+            "Open-Meteo HTTP error: %s | Response: %s",
+            response.status_code,
+            response.text[:1000],
+        )
+
+        logger.error(
+            "Open-Meteo Retry-After: %s",
+            response.headers.get("Retry-After"),
+        )
+
+        response.raise_for_status()
 
     data = response.json()
 
