@@ -138,11 +138,18 @@ def process_trip(
             weather_request_count = 1
 
         except Exception as error:
-            raise RuntimeError(
-                f"Weather retrieval failed for "
-                f"{len(pending_checkpoints)} checkpoints: {error}"
-            ) from error
+            print(
+                f"WARNING: Weather retrieval failed: {error}"
+            )
 
+            for checkpoint in pending_checkpoints:
+                checkpoint.risk_reason = (
+                    f"Weather unavailable: {error}"
+                )
+
+                checkpoint.save(
+                    update_fields=["risk_reason"]
+                )
     weather_processing_time = perf_counter() - weather_start
 
     print(

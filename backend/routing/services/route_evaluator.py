@@ -36,6 +36,30 @@ def calculate_route_metrics(route):
             f"Route {route.id} has no weather checkpoints."
         )
 
+        # Check whether any checkpoint lacks a weather assessment.
+    weather_unavailable = any(
+        checkpoint.risk_reason.startswith(
+            ("Weather data pending", "Weather unavailable")
+        )
+        for checkpoint in checkpoints
+    )
+
+    if weather_unavailable:
+        # Do not calculate risk metrics from default zero values.
+        route.severe_miles = Decimal("0")
+        route.high_miles = Decimal("0")
+        route.average_risk_score = Decimal("0")
+
+        route.save(
+            update_fields=[
+                "severe_miles",
+                "high_miles",
+                "average_risk_score",
+            ]
+        )
+
+        return route
+
     route_distance = Decimal(str(route.distance_miles))
 
     severe_miles = Decimal("0")
@@ -133,9 +157,12 @@ def evaluate_trip_routes(trip):
         calculate_route_metrics(route)
 
     # Sort using the assessment's exact ranking priorities.
-    ranked_routes = sorted(
+        ranked_routes = sorted(
         routes,
         key=lambda route: (
+            route.checkpoints.filter(
+                risk_reason__startswith="Weather unavailable"
+            ).exists(),
             route.severe_miles,
             route.high_miles,
             route.average_risk_score,

@@ -129,17 +129,22 @@ def evaluate_checkpoint_risk(checkpoint):
 
 
 def evaluate_route_checkpoints(route):
-    """Evaluate every checkpoint belonging to a route."""
-
-    checkpoints = route.checkpoints.select_related(
-        "route__trip"
-    ).order_by("sequence")
+    checkpoints = (
+        route.checkpoints
+        .select_related("route__trip")
+        .order_by("sequence")
+    )
 
     results = []
 
     for checkpoint in checkpoints:
-        results.append(
-            evaluate_checkpoint_risk(checkpoint)
-        )
+
+        # Do not calculate risk when weather is unavailable.
+        if checkpoint.risk_reason.startswith(
+            ("Weather data pending", "Weather unavailable")
+        ):
+            continue
+
+        results.append(evaluate_checkpoint_risk(checkpoint))
 
     return results
