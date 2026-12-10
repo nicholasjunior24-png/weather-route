@@ -11,16 +11,25 @@ from routing.services.risk_engine import evaluate_route_checkpoints
 from routing.services.route_evaluator import evaluate_trip_routes
 
 
-def fetch_weather_with_retries(checkpoint, max_attempts=3):
+def fetch_weather_with_retries(checkpoints, max_attempts=3):
     """
-    Retry weather requests when temporary network errors occur.
+    Retry only temporary network failures.
+
+    Do not retry HTTP 429 responses because they may indicate
+    API quota exhaustion.
     """
 
     for attempt in range(1, max_attempts + 1):
         try:
-            return fetch_weather_for_checkpoints(checkpoint)
+            return fetch_weather_for_checkpoints(checkpoints)
+
+        except requests.exceptions.HTTPError as error:
+
+            # Do not retry HTTP errors such as 429 or 403.
+            raise
 
         except requests.exceptions.RequestException:
+
             if attempt == max_attempts:
                 raise
 
