@@ -118,7 +118,7 @@ function App() {
             <RouteMap trip={activeTrip} />
           </section>
 
-          <RouteRecommendations />
+          <RouteRecommendations tripResult={activeTrip} />
 
           <footer className="flex flex-col justify-between gap-2 border-t border-slate-200 py-5 text-[11px] text-slate-400 sm:flex-row">
             <span>RouteWise · Weather-Aware Truck Routing</span>
